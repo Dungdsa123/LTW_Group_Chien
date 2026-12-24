@@ -8,3 +8,12 @@ use App\Training\Routes as ExampleRoutes;
 Route::redirect('/modules/subscriptions', '/modules/subscriptions/examples')
     ->middleware(['auth', 'can:access Subscriptions'])->name('modules.subscriptions.index');
 ExampleRoutes::register('Subscriptions', 'subscriptions');
+
+\Illuminate\Support\Facades\Route::prefix('modules/subscriptions/api/plans/{plan}/versions')
+    ->middleware(['auth', 'can:access Subscriptions'])
+    ->controller(\Modules\Subscriptions\Http\Controllers\PlanVersionController::class)
+    ->group(function () {
+        \Illuminate\Support\Facades\Route::get('/', 'index');
+        \Illuminate\Support\Facades\Route::post('/', 'store');
+        \Illuminate\Support\Facades\Route::patch('/{version}', 'update');
+    });
