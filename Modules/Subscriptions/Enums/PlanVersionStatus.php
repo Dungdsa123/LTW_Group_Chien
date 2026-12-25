@@ -7,5 +7,18 @@ enum PlanVersionStatus: string
     case PendingApproval = 'pending_approval';
     case Approved = 'approved';
     case Published = 'published';
+    case Retired = 'retired';
     case Rejected = 'rejected';
+
+    public function canMoveTo(self $next): bool
+    {
+        return in_array($next, match ($this) {
+            self::Draft => [self::PendingApproval],
+            self::PendingApproval => [self::Approved, self::Rejected],
+            self::Approved => [self::Published],
+            self::Published => [self::Retired],
+            self::Rejected => [self::Draft],
+            self::Retired => [],
+        }, true);
+    }
 }

@@ -13,7 +13,7 @@ ExampleRoutes::register('Subscriptions', 'subscriptions');
     ->middleware(['auth', 'can:access Subscriptions'])
     ->controller(\Modules\Subscriptions\Http\Controllers\PlanVersionController::class)
     ->group(function () {
-        \Illuminate\Support\Facades\Route::get('/', 'index');
-        \Illuminate\Support\Facades\Route::post('/', 'store');
-        \Illuminate\Support\Facades\Route::patch('/{version}', 'update');
+        \Illuminate\Support\Facades\Route::get('/', 'index')->middleware('can:subscriptions.plans.view');
+        \Illuminate\Support\Facades\Route::post('/', 'store')->middleware('can:subscriptions.plans.manage');
+        \Illuminate\Support\Facades\Route::patch('/{version}', 'update')->middleware('can:subscriptions.plans.manage');
     });

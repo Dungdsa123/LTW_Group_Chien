@@ -18,19 +18,19 @@ class PlanVersionRepository
 
     public function findByRequestKey(int $planId, string $key): ?PlanVersion
     {
-        return PlanVersion::where('plan_id', $planId)->where('request_key', $key)->first();
+        return PlanVersion::where('plan_id', $planId)->where('idempotency_key', $key)->first();
     }
 
     public function nextVersion(int $planId): int
     {
-        return (int) PlanVersion::where('plan_id', $planId)->max('version') + 1;
+        return (int) PlanVersion::where('plan_id', $planId)->max('version_no') + 1;
     }
 
     public function history(int $planId)
     {
         return PlanVersion::with('entitlements')
             ->where('plan_id', $planId)
-            ->orderByDesc('version')
+            ->orderByDesc('version_no')
             ->paginate(20);
     }
 }

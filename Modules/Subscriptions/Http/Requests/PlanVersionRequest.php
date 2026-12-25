@@ -2,6 +2,8 @@
 namespace Modules\Subscriptions\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Modules\Subscriptions\Enums\BillingCycle;
 
 class PlanVersionRequest extends FormRequest
 {
@@ -13,14 +15,14 @@ class PlanVersionRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'price' => ['nullable', 'decimal:0,2', 'min:0', 'max:999999999999'],
+            // gửi giá dạng chuỗi; quá 2 số lẻ sẽ được làm tròn HALF_UP
+            'price' => ['nullable', 'string', 'regex:/^\d{1,12}(\.\d{1,6})?$/'],
             'currency' => ['nullable', 'in:VND'],
-            'billing_unit' => ['nullable', 'in:day,month,year'],
-            'billing_interval' => ['nullable', 'integer', 'min:1', 'max:120'],
-            'renewal_terms' => ['nullable', 'string', 'max:2000'],
+            'billing_cycle' => ['nullable', Rule::enum(BillingCycle::class)],
+            'renewal_policy' => ['nullable', 'string', 'max:2000'],
             'pause_policy' => ['nullable', 'string', 'max:2000'],
-            'valid_from' => ['nullable', 'date'],
-            'valid_to' => ['nullable', 'date'],
+            'effective_from' => ['nullable', 'date'],
+            'effective_to' => ['nullable', 'date'],
             'change_reason' => ['nullable', 'string', 'max:500'],
             'entitlements' => ['array', 'max:50'],
             'entitlements.*.code' => ['required', 'string', 'max:64', 'distinct'],
@@ -30,8 +32,10 @@ class PlanVersionRequest extends FormRequest
         ];
 
         if ($this->isMethod('post')) {
-            $rules['request_key'] = ['required', 'string', 'max:64'];
-            $rules['valid_to'][] = 'after:valid_from';
+            $rules['idempotency_key'] = ['required', 'string', 'max:64'];
+            $rules['effective_to'][] = 'after:effective_from';
+        } else {
+            $rules['revision'] = ['required', 'integer', 'min:1'];
         }
 
         return $rules;

@@ -9,24 +9,24 @@ return new class extends Migration {
         Schema::create('sub_plan_versions', function (Blueprint $t) {
             $t->id();
             $t->foreignId('plan_id')->constrained('sub_plans');
-            $t->unsignedInteger('version');
+            $t->unsignedInteger('version_no');
             $t->string('status', 20)->default('draft');
             $t->decimal('price', 15, 2)->nullable();
             $t->string('currency', 3)->nullable();
-            $t->string('billing_unit', 10)->nullable();
-            $t->unsignedSmallInteger('billing_interval')->nullable();
-            $t->text('renewal_terms')->nullable();
+            $t->string('billing_cycle', 20)->nullable();
+            $t->dateTime('effective_from')->nullable();
+            $t->dateTime('effective_to')->nullable();
             $t->text('pause_policy')->nullable();
-            $t->dateTime('valid_from')->nullable();
-            $t->dateTime('valid_to')->nullable();
+            $t->text('renewal_policy')->nullable();
+            $t->unsignedInteger('revision')->default(1);
             $t->string('change_reason', 500)->nullable();
-            $t->string('request_key', 64);
+            $t->string('idempotency_key', 64);
             $t->string('request_hash', 64);
             $t->unsignedBigInteger('created_by');
             $t->unsignedBigInteger('updated_by')->nullable();
             $t->timestamps();
-            $t->unique(['plan_id', 'version'], 'sub_pv_version_uq');
-            $t->unique(['plan_id', 'request_key'], 'sub_pv_request_uq');
+            $t->unique(['plan_id', 'version_no'], 'sub_pv_version_uq');
+            $t->unique(['plan_id', 'idempotency_key'], 'sub_pv_idem_uq');
         });
 
         Schema::create('sub_plan_entitlements', function (Blueprint $t) {

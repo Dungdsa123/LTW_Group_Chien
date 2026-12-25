@@ -2,6 +2,7 @@
 namespace Modules\Subscriptions\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Modules\Subscriptions\Enums\BillingCycle;
 use Modules\Subscriptions\Enums\PlanVersionStatus;
 
 class PlanVersion extends Model
@@ -9,36 +10,40 @@ class PlanVersion extends Model
     protected $table = 'sub_plan_versions';
 
     protected $fillable = [
-        'plan_id', 'version', 'status', 'price', 'currency', 'billing_unit',
-        'billing_interval', 'renewal_terms', 'pause_policy', 'valid_from',
-        'valid_to', 'change_reason', 'request_key', 'request_hash',
+        'plan_id', 'version_no', 'status', 'price', 'currency', 'billing_cycle',
+        'effective_from', 'effective_to', 'pause_policy', 'renewal_policy',
+        'revision', 'change_reason', 'idempotency_key', 'request_hash',
         'created_by', 'updated_by',
     ];
 
-    protected $hidden = ['request_key', 'request_hash'];
+    protected $hidden = ['idempotency_key', 'request_hash'];
 
     protected $casts = [
         'status' => PlanVersionStatus::class,
+        'billing_cycle' => BillingCycle::class,
         'price' => 'decimal:2',
-        'valid_from' => 'datetime',
-        'valid_to' => 'datetime',
+        'effective_from' => 'datetime',
+        'effective_to' => 'datetime',
+        'revision' => 'integer',
     ];
+
+    // Làm tròn ROUND_HALF_UP bằng số thập phân chính xác, không dùng float
+    public function setPriceAttribute($value): void
+    {
+        $this->attributes['price'] = $value === null ? null : $this->asDecimal($value, 2);
+    }
 
     protected static function booted(): void
     {
         static::updating(function (PlanVersion $v) {
-            $old = $v->getRawOriginal('status');
-            if ($old === 'draft') {
-                return;
+            $old = PlanVersionStatus::from($v->getRawOriginal('status'));
+
+            if ($v->isDirty('status')) {
+                abort_unless($old->canMoveTo($v->status), 409, 'Chuyển trạng thái không hợp lệ.');
             }
-            // Đang chờ duyệt hoặc đã duyệt: chỉ được đổi trạng thái
-            $changed = array_keys($v->getDirty());
-            $onlyStatus = array_diff($changed, ['status', 'updated_by', 'updated_at']) === [];
-            abort_unless(
-                in_array($old, ['pending_approval', 'approved'], true) && $onlyStatus,
-                409,
-                'Phiên bản đã khóa, hãy tạo phiên bản mới.'
-            );
+            // Ngoài bản nháp thì chỉ được đổi trạng thái
+            $content = array_diff(array_keys($v->getDirty()), ['status', 'revision', 'updated_by', 'updated_at']);
+            abort_if($old !== PlanVersionStatus::Draft && $content !== [], 409, 'Phiên bản đã khóa.');
         });
 
         static::deleting(function (PlanVersion $v) {
