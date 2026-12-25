@@ -17,3 +17,11 @@ ExampleRoutes::register('Subscriptions', 'subscriptions');
         \Illuminate\Support\Facades\Route::post('/', 'store')->middleware('can:subscriptions.plans.manage');
         \Illuminate\Support\Facades\Route::patch('/{version}', 'update')->middleware('can:subscriptions.plans.manage');
     });
+
+\Illuminate\Support\Facades\Route::prefix('modules/subscriptions/api/plans/{plan}/versions')
+    ->middleware(['auth', 'can:access Subscriptions', 'can:subscriptions.plans.view'])
+    ->controller(\Modules\Subscriptions\Http\Controllers\PlanVersionController::class)
+    ->group(function () {
+        \Illuminate\Support\Facades\Route::get('/effective', 'effective');
+        \Illuminate\Support\Facades\Route::get('/{version}', 'show');
+    });

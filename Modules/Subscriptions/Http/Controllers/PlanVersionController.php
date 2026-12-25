@@ -1,6 +1,8 @@
 <?php
 namespace Modules\Subscriptions\Http\Controllers;
 
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Modules\Subscriptions\Http\Requests\PlanVersionRequest;
 use Modules\Subscriptions\Models\Plan;
 use Modules\Subscriptions\Models\PlanVersion;
@@ -17,6 +19,23 @@ class PlanVersionController
     public function index(Plan $plan)
     {
         return response()->json($this->repo->history($plan->id));
+    }
+
+    public function show(Plan $plan, PlanVersion $version)
+    {
+        abort_unless((int) $version->plan_id === (int) $plan->id, 404);
+
+        return response()->json($version->load('entitlements'));
+    }
+
+    public function effective(Request $request, Plan $plan)
+    {
+        $data = $request->validate(['at' => ['nullable', 'date']]);
+        $at = Carbon::parse($data['at'] ?? now())->setTimezone(config('app.timezone'));
+        $version = $this->repo->effectiveAt($plan->id, $at);
+        abort_if($version === null, 404, 'Không có phiên bản hiệu lực tại thời điểm này.');
+
+        return response()->json($version);
     }
 
     public function store(PlanVersionRequest $request, Plan $plan)

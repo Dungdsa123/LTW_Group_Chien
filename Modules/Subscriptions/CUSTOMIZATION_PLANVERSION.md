@@ -10,3 +10,6 @@
 - Đồng thời: transaction + lock; idempotency_key khi tạo; revision khi sửa
 - Seeder: PlanPermissionSeeder
 - Test: Modules/Subscriptions/Tests/verify_versions.php
+- Route thêm: GET .../versions/effective?at= và GET .../versions/{version}
+- Thiếu price, currency, billing_cycle, effective_from: không cho trình duyệt (422)
+- Hiệu lực (đề xuất, chờ Leader): [effective_from, effective_to), chọn effective_from mới nhất

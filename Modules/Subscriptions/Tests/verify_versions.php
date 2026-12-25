@@ -69,6 +69,15 @@ try {
     [$s, $j] = $call('POST', $url, ['idempotency_key' => 'bad', 'billing_cycle' => 'day']);
     $check('chu ky sai bi tu choi (422)', $s === 422, [$s, $j]);
 
+    try {
+        PlanVersion::findOrFail($id)->update(['status' => 'pending_approval']);
+        $blocked = false;
+    } catch (Symfony\Component\HttpKernel\Exception\HttpException $e) {
+        $blocked = $e->getStatusCode() === 422;
+    }
+    $check('thieu dieu kien thu phi thi giu nhap (422)', $blocked && PlanVersion::findOrFail($id)->status->value === 'draft');
+    PlanVersion::findOrFail($id)->update(['currency' => 'VND', 'effective_from' => '2026-01-01T00:00:00Z']);
+
     $v = PlanVersion::findOrFail($id);
     foreach (['pending_approval', 'rejected', 'draft', 'pending_approval', 'approved', 'published'] as $next) {
         $v->update(['status' => $next]);
@@ -82,7 +91,21 @@ try {
     $check('doi gia tao version_no 2', $s === 201 && $j['version_no'] === 2, [$s, $j]);
     $check('ban cu giu nguyen gia', PlanVersion::findOrFail($id)->price === '100000.01');
 
+    $v2 = PlanVersion::findOrFail($j['id'] ?? 0);
+    $v2->update(['currency' => 'VND', 'billing_cycle' => 'monthly', 'effective_from' => '2027-06-01T07:00:00+07:00']);
+    foreach (['pending_approval', 'approved', 'published'] as $next) {
+        $v2->update(['status' => $next]);
+    }
+
     Auth::guard('web')->setUser($viewer);
+    [$s, $j] = $call('GET', "$url/effective?at=2027-01-01T00:00:00Z");
+    $check('truoc ngay ban 2 hieu luc thi dung ban 1', $s === 200 && $j['version_no'] === 1, [$s, $j]);
+    [$s, $j] = $call('GET', "$url/effective?at=2027-06-01T00:00:00Z");
+    $check('tu dung moc hieu luc thi dung ban 2', $s === 200 && $j['version_no'] === 2, [$s, $j]);
+    [$s, $j] = $call('GET', "$url/effective?at=2025-01-01T00:00:00Z");
+    $check('chua co ban hieu luc (404)', $s === 404, [$s, $j]);
+    [$s, $j] = $call('GET', "$url/$id");
+    $check('xem chi tiet ban cu (200)', $s === 200 && $j['price'] === '100000.01', [$s, $j]);
     [$s, $j] = $call('GET', $url);
     $check('quyen view xem duoc lich su (200)', $s === 200 && count($j['data']) === 2, [$s, $j]);
     [$s, $j] = $call('POST', $url, ['idempotency_key' => 'k3']);

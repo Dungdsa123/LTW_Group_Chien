@@ -63,12 +63,4 @@ class PlanVersionService
             return $v->load('entitlements');
         });
     }
-
-    /** Phần duyệt gọi hàm này trước khi trình duyệt. Mảng rỗng là đủ điều kiện. */
-    public function missingBillingFields(PlanVersion $v): array
-    {
-        $required = ['price', 'currency', 'billing_cycle', 'effective_from'];
-
-        return array_values(array_filter($required, fn ($field) => $v->{$field} === null));
-    }
 }
